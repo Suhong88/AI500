@@ -1,4 +1,4 @@
-"""Chatbot Studio: design, test and chat with a tool-calling chatbot for ANY business, without writing code.
+"""Chatbot Studio: design, test and chat with a tool-calling chatbot for ANY business: a guided app for the group project.
 
 Used by "Chatbot Studio App.ipynb" in this folder:   from chatbot_studio import launch; launch()
 
@@ -954,7 +954,7 @@ def ready():
 # ════════════════════════════════════════════════════════════════════════════
 # The design assistant: an advanced model drafts and changes the bot (it fills in settings; it never writes code)
 # ════════════════════════════════════════════════════════════════════════════
-DESIGN_GUIDE = """You design customer-service chatbots for students' group projects in a no-code app. You never write
+DESIGN_GUIDE = """You design customer-service chatbots for students' group projects in a guided app. You never write
 code. You describe a bot as JSON that uses ONLY the ready-made tool types below; the app runs the tools.
 
 A bot is a JSON object with these keys:
@@ -1796,7 +1796,7 @@ after fixing the rules" is good evidence for your report. Some failures cannot b
 Explaining the cause in your own words, in *My notes* and your report, matters more than how you found it."""
 
 FIX_SYSTEM = (
-    "You help university students improve a customer-service chatbot they built in a no-code app. You get the bot "
+    "You help university students improve a customer-service chatbot they built in a guided app. You get the bot "
     "(instructions, rules, tables, documents, tools as JSON) and the tests that failed, each with the conversation, the "
     "tool log (what the bot really called and what the app's code returned), the AI check's reason, and the student's "
     "own verdict and notes. For each failure, find the most likely cause and propose ONE concrete change the student "
@@ -1812,7 +1812,7 @@ FIX_SYSTEM = (
 
 HINT_SYSTEM = (
     "You are a teaching assistant. University students without a technical background built a customer-service chatbot "
-    "in a no-code app, and some of their tests failed. Help them find the cause THEMSELVES. Do NOT give the fix, the "
+    "in a guided app, and some of their tests failed. Help them find the cause THEMSELVES. Do NOT give the fix, the "
     "rule text, or the answer. For each failed test (merge tests with the same cause): (1) point to the evidence: quote "
     "the exact short phrase from the conversation or the tool log where things first go wrong; (2) ask one guiding "
     "question that leads them toward the cause; (3) name where in the app to look (tab 2 instructions and rules, tab 3 "
@@ -2082,7 +2082,7 @@ def build():
     load_bot()
     with gr.Blocks(title="Chatbot Studio") as demo:
         gr.Markdown("# 🤖 Chatbot Studio\nDesign a chatbot for any business, give it ready-made tools, test it, and chat "
-                    "with it, without writing code. Work through the tabs from left to right; everything is saved as you go.")
+                    "with it. Read the 📖 guides (such as *How tools work* in tab 4): you will need to explain how each part works. Work through the tabs from left to right; everything is saved as you go.")
         status = gr.Markdown(status_md(*check_bot(BOT)))
         with gr.Tab("1. Start"):
             gr.Markdown(f"Describe your business and what the chatbot should do. **{DESIGN_MODEL}**, an advanced OpenAI "
@@ -2285,52 +2285,53 @@ def build():
         # everything() returns the business type text; the dropdown keeps the student's choice instead
         ALL_OUT = [bname, gr.State(), desc] + ALL[3:]
 
-        draft_btn.click(on_draft, [btype, bname, desc], [draft_out] + ALL_OUT)
-        change_btn.click(on_change, [change_tb, tool_dd, table_dd], [change_out, change_tb] + ALL_OUT)
-        undo_btn.click(on_undo, None, [change_out] + ALL_OUT)
-        ex_btn.click(on_example, ex_dd, [draft_out] + ALL_OUT)
-        up_btn.click(on_load_file, up_file, [draft_out] + ALL_OUT)
+        draft_btn.click(on_draft, [btype, bname, desc], [draft_out] + ALL_OUT, show_progress_on=draft_out)
+        change_btn.click(on_change, [change_tb, tool_dd, table_dd], [change_out, change_tb] + ALL_OUT, show_progress_on=change_out)
+        undo_btn.click(on_undo, None, [change_out] + ALL_OUT, show_progress_on=change_out)
+        ex_btn.click(on_example, ex_dd, [draft_out] + ALL_OUT, show_progress_on=draft_out)
+        up_btn.click(on_load_file, up_file, [draft_out] + ALL_OUT, show_progress_on=draft_out)
         dl_btn.click(on_download_bot, None, dl_file)
         dl2_btn.click(on_download_bot, None, dl2_file)
 
-        basics_btn.click(on_save_basics, [name2, type2, instr, rules], [prompt_md, basics_out])
+        basics_btn.click(on_save_basics, [name2, type2, instr, rules], [prompt_md, basics_out], show_progress_on=basics_out)
 
-        table_dd.change(on_pick_table, table_dd, [table_grid, cols_tb])
-        save_table_btn.click(on_save_table, [table_dd, table_grid], [table_out, table_grid])
-        cols_btn.click(on_columns, [table_dd, cols_tb], [table_out, table_grid, cols_tb])
-        nt_btn.click(on_new_table, [nt_name, nt_cols], [table_out, table_dd, table_grid, cols_tb])
-        del_table_btn.click(on_delete_table, table_dd, [table_out, table_dd, table_grid, cols_tb])
-        csv_btn.click(on_csv, [table_dd, csv_file], [table_out, table_dd, table_grid, cols_tb])
-        doc_dd.change(on_pick_doc, doc_dd, [doc_title, doc_text])
-        doc_file.change(on_upload_doc, doc_file, [doc_title, doc_text])
-        doc_save.click(on_save_doc, [doc_dd, doc_title, doc_text], [doc_out, doc_dd])
-        doc_del.click(on_delete_doc, doc_dd, [doc_out, doc_dd, doc_title, doc_text])
+        table_dd.change(on_pick_table, table_dd, [table_grid, cols_tb], show_progress_on=table_grid)
+        save_table_btn.click(on_save_table, [table_dd, table_grid], [table_out, table_grid], show_progress_on=table_out)
+        cols_btn.click(on_columns, [table_dd, cols_tb], [table_out, table_grid, cols_tb], show_progress_on=table_out)
+        nt_btn.click(on_new_table, [nt_name, nt_cols], [table_out, table_dd, table_grid, cols_tb], show_progress_on=table_out)
+        del_table_btn.click(on_delete_table, table_dd, [table_out, table_dd, table_grid, cols_tb], show_progress_on=table_out)
+        csv_btn.click(on_csv, [table_dd, csv_file], [table_out, table_dd, table_grid, cols_tb], show_progress_on=table_out)
+        doc_dd.change(on_pick_doc, doc_dd, [doc_title, doc_text], show_progress_on=doc_title)
+        doc_file.change(on_upload_doc, doc_file, [doc_title, doc_text], show_progress_on=doc_title)
+        doc_save.click(on_save_doc, [doc_dd, doc_title, doc_text], [doc_out, doc_dd], show_progress_on=doc_out)
+        doc_del.click(on_delete_doc, doc_dd, [doc_out, doc_dd, doc_title, doc_text], show_progress_on=doc_out)
 
-        tool_dd.change(on_pick_tool, tool_dd, [card, settings])
-        set_btn.click(on_save_settings, [tool_dd, settings], [tool_out, tool_dd, card, settings, tools_md])
-        del_tool_btn.click(on_delete_tool, tool_dd, [tool_out, tool_dd, card, settings, tools_md])
-        add_tool_btn.click(on_add_tool, [nt_type, nt_req], [tool_out, nt_req] + ALL_OUT)
-        tc_btn.click(on_change_tool, [tool_dd, tc_req], [tool_out, tc_req] + ALL_OUT)
+        tool_dd.change(on_pick_tool, tool_dd, [card, settings], show_progress_on=card)
+        set_btn.click(on_save_settings, [tool_dd, settings], [tool_out, tool_dd, card, settings, tools_md], show_progress_on=tool_out)
+        del_tool_btn.click(on_delete_tool, tool_dd, [tool_out, tool_dd, card, settings, tools_md], show_progress_on=tool_out)
+        add_tool_btn.click(on_add_tool, [nt_type, nt_req], [tool_out, nt_req] + ALL_OUT, show_progress_on=tool_out)
+        tc_btn.click(on_change_tool, [tool_dd, tc_req], [tool_out, tc_req] + ALL_OUT, show_progress_on=tool_out)
         tt_btn.click(on_test_tool, [tool_dd, tt_req, tt_model], tt_out)
         skip_btn.click(on_skip_confirm, tool_dd, tt_out)
 
-        save_tests_btn.click(on_save_tests, tests_grid, [tests_out, tests_grid])
-        suggest_btn.click(on_suggest, tests_grid, [tests_out, tests_grid])
-        run_btn.click(on_run_tests, [tests_grid, run_model], [tests_out, summary, run_md, run_dd])
-        run_dd.change(on_pick_run, run_dd, [summary, run_md])
+        save_tests_btn.click(on_save_tests, tests_grid, [tests_out, tests_grid], show_progress_on=tests_out)
+        suggest_btn.click(on_suggest, tests_grid, [tests_out, tests_grid], show_progress_on=tests_out)
+        run_btn.click(on_run_tests, [tests_grid, run_model], [tests_out, summary, run_md, run_dd], show_progress_on=tests_out)
+        run_dd.change(on_pick_run, run_dd, [summary, run_md], show_progress_on=summary)
         verdict_btn.click(on_save_verdicts, [run_dd, summary], verdict_out)
         hint_btn.click(on_hints, [run_dd, summary], hint_md)
-        fix_btn.click(on_suggest_fixes, [run_dd, summary], [fix_md, fix_pick, fix_apply])
-        fix_apply.click(on_apply_fixes, fix_pick, [fix_out] + ALL_OUT)
+        fix_btn.click(on_suggest_fixes, [run_dd, summary], [fix_md, fix_pick, fix_apply], show_progress_on=fix_md)
+        fix_apply.click(on_apply_fixes, fix_pick, [fix_out] + ALL_OUT, show_progress_on=fix_out)
 
-        msg.submit(on_chat, [msg, chatbot, conversation, chat_model], [msg, chatbot, conversation, tools_box])
-        send.click(on_chat, [msg, chatbot, conversation, chat_model], [msg, chatbot, conversation, tools_box])
-        new_chat.click(on_new_chat, None, [msg, chatbot, conversation, tools_box])
+        msg.submit(on_chat, [msg, chatbot, conversation, chat_model], [msg, chatbot, conversation, tools_box], show_progress_on=chatbot)
+        send.click(on_chat, [msg, chatbot, conversation, chat_model], [msg, chatbot, conversation, tools_box], show_progress_on=chatbot)
+        new_chat.click(on_new_chat, None, [msg, chatbot, conversation, tools_box], show_progress_on=chatbot)
 
-        rep_btn.click(on_report, None, [rep_note, rep_file])
+        rep_btn.click(on_report, None, [rep_note, rep_file], show_progress_on=rep_note)
         # A page shows the values from when the app started; refresh everything from the saved bot whenever the page
         # is opened or reloaded, so an old screen never overwrites newer work.
-        demo.load(everything, None, ALL_OUT)
+        # Many actions refresh every box of the bot; show_progress_on keeps the progress bar on the action's status line.
+        demo.load(everything, None, ALL_OUT, show_progress="hidden")
     return demo
 
 
@@ -2400,9 +2401,9 @@ def build_customer_view(model):
             send = gr.Button("Send", variant="primary")
             new = gr.Button("New conversation")
         model_box = gr.State(model)
-        msg.submit(customer_turn, [msg, chatbot, state, model_box], [msg, chatbot, state])
-        send.click(customer_turn, [msg, chatbot, state, model_box], [msg, chatbot, state])
-        new.click(lambda: ("", [{"role": "assistant", "content": greeting()}], None), None, [msg, chatbot, state])
+        msg.submit(customer_turn, [msg, chatbot, state, model_box], [msg, chatbot, state], show_progress_on=chatbot)
+        send.click(customer_turn, [msg, chatbot, state, model_box], [msg, chatbot, state], show_progress_on=chatbot)
+        new.click(lambda: ("", [{"role": "assistant", "content": greeting()}], None), None, [msg, chatbot, state], show_progress_on=chatbot)
         app.load(lambda: [{"role": "assistant", "content": greeting()}], None, chatbot)
     return app
 
