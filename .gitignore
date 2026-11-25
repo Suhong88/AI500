@@ -1,1 +1,15 @@
 .ipynb_checkpoints/
+.gradio/
+.env
+my_orders.json
+orders.json
+my_business.json
+my_orderbot_results.html
+my_bot.json
+my_records.json
+my_chatbot_results.html
+my_images/
+my_campaign.json
+my_campaign_files/
+my_campaign_results.html
+my_campaign_ratings.json
