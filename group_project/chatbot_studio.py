@@ -2335,10 +2335,37 @@ def build():
     return demo
 
 
-def launch(share=True):
-    """Start the app. On the HPC server, open the https://....gradio.live link it prints."""
+def hub_link_options():
+    """Launch options that open the app through the course server (JupyterHub's proxy) instead of gradio.live.
+    Use it when the gradio.live link does not work. Only you, logged in to the server, can open this link."""
+    import socket
+    prefix = os.environ.get("JUPYTERHUB_SERVICE_PREFIX")          # e.g. /user/<your name>/
+    if not prefix:
+        raise RuntimeError("hub=True works only on the course's JupyterHub server. Use launch() instead.")
+    public = os.environ.get("JUPYTERHUB_PUBLIC_URL", "")           # https://<server>/user/<your name>/ if the hub sets it
+    base = public if public.startswith("http") else "https://hpc.bryant.edu" + prefix
+    with socket.socket() as s:                                     # a free port for the app
+        s.bind(("", 0))
+        port = s.getsockname()[1]
+    url = f"{base.rstrip('/')}/proxy/{port}"                       # the full https address, so the browser's calls work
+    return url, dict(share=False, server_port=port, root_path=url, inline=False, quiet=True)
+
+
+def hub_link_message(url):
+    print(f"Open the app here: {url}/\n(This link uses the course server instead of gradio.live, so it opens only for "
+          "you while you are logged in to the server.)")
+
+
+def launch(share=True, hub=False):
+    """Start the app. On the HPC server, open the https://....gradio.live link it prints.
+    If that link does not work, use launch(hub=True) to open the app through the course server instead."""
     demo = build()
-    demo.launch(share=share, show_error=True)
+    if hub:
+        url, options = hub_link_options()
+        demo.launch(show_error=True, **options)
+        hub_link_message(url)
+    else:
+        demo.launch(share=share, show_error=True)
     return demo
 
 
@@ -2408,9 +2435,10 @@ def build_customer_view(model):
     return app
 
 
-def launch_customer_view(model=None, share=True):
+def launch_customer_view(model=None, share=True, hub=False):
     """Open the finished bot as customers see it: only the chat, under your business's name.
-    Share the https://....gradio.live link it prints. It works while this cell runs (up to 72 hours)."""
+    Share the https://....gradio.live link it prints. It works while this cell runs (up to 72 hours).
+    hub=True opens it through the course server instead: only you can open that link (e.g. for a recorded demo)."""
     model = model or CHAT_MODELS[0]
     problem = ready()
     if problem:
@@ -2420,5 +2448,10 @@ def launch_customer_view(model=None, share=True):
     print(f"Customer view of {BOT['business_name']} (chat model: {model}). Every message is charged to your API key; "
           f"limits: {CUSTOMER_LIMITS['per_conversation']} messages per conversation, "
           f"{CUSTOMER_LIMITS['per_launch']} per launch. Saved orders/bookings go to my_records.json.")
-    app.launch(share=share, show_error=True)
+    if hub:
+        url, options = hub_link_options()
+        app.launch(show_error=True, **options)
+        hub_link_message(url)
+    else:
+        app.launch(share=share, show_error=True)
     return app
