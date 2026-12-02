@@ -59,9 +59,9 @@ MODELS = {
                   model="sd3.5-medium", neg=True, seed=True),
     "sdxl_api": dict(label="SDXL 1.0 (Stability API, as in notebook 01): under 1 credit", kind="stability_v1",
                      engine="stable-diffusion-xl-1024-v1-0", neg=True, seed=True),
-    "sdxl_local": dict(label="SDXL (open source, on the GPU, as in notebook 02): free, about 1 minute", kind="local",
+    "sdxl_local": dict(label="SDXL (open source, on the GPU, as in notebook 02): free, about 2 to 3 minutes", kind="local",
                        repo="stabilityai/stable-diffusion-xl-base-1.0", neg=True, seed=True),
-    "sd3_local": dict(label="SD3 Medium (open source, on the GPU, as in notebook 02): free; needs HF_TOKEN",
+    "sd3_local": dict(label="SD3 Medium (open source, on the GPU, as in notebook 02): free, about 2 to 3 minutes; needs HF_TOKEN",
                       kind="local", repo="stabilityai/stable-diffusion-3-medium-diffusers", neg=True, seed=True),
 }
 for _k, _m in MODELS.items():
