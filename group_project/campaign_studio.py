@@ -1276,6 +1276,16 @@ def on_write_narration(prompt, seconds, model=WRITER_MODEL, progress=gr.Progress
     return [f"✅ Narration by {model} drafted. Edit the words and the narrator, then make the clip in Step 3."] + show_all()
 
 
+def on_notes(notes):
+    """Save the video notes when the student leaves the box."""
+    c = campaign()
+    if not c:
+        return ""
+    ai_video(c)["notes"] = (notes or "").strip()
+    save()
+    return "✅ Notes saved."
+
+
 def on_ai_save(prompt, narration, style, tool, notes):
     c = campaign()
     if not c:
@@ -1338,11 +1348,16 @@ def on_save_eval(df, comparison):
     return note, progress_md()
 
 
-def on_results(df, comparison):
+def on_results(df, comparison, message=None, notes=None):
     c = campaign()
     if not c:
         return "No campaign yet.", None, None, progress_md()
     save_eval(df, comparison)
+    if message is not None and message.strip():   # keep edits typed in the message and the video notes, even unsaved
+        c["message"] = message
+    if notes is not None:
+        ai_video(c)["notes"] = notes.strip()
+    save()
     n = sum(evaluated(x) for x in DATA["campaigns"])
     note = "✅ Your results file and the download are ready below."
     if n < MIN_CAMPAIGNS:
@@ -1555,10 +1570,11 @@ def build():
                 gr.Markdown(AI_VIDEO_TOOLS_MD)
 
             gr.Markdown("### Notes for your report")
+            ai_notes = gr.Textbox(lines=3, label="Our notes: what we changed, how many tries it took, what it cost")
+            notes_out = gr.Markdown()
             with gr.Row():
                 ai_tool = gr.Dropdown(AI_VIDEO_TOOLS, value=None, label="The tool we used", allow_custom_value=True)
                 ai_save2_btn = gr.Button("💾 Save the tool and notes")
-            ai_notes = gr.Textbox(lines=3, label="Our notes: what we changed, how many tries it took, what it cost")
 
         with gr.Tab("5. Evaluate"):
             with gr.Accordion("📖 The idea", open=False):
@@ -1607,6 +1623,7 @@ def build():
         doc.clear(lambda: on_doc(None), None, doc_note)
         draft_btn.click(lambda: '⏳ Drafting your message (about 10-20 seconds)...', None, msg_out, queue=False).then(on_draft, [purpose, audience, channel, tone, msg_model], [msg_out] + ALL, show_progress_on=msg_out)
         save_msg_btn.click(on_save_message, message, save_msg_out)
+        message.blur(on_save_message, message, save_msg_out)   # save typed edits when the student leaves the box
         revise_btn.click(lambda: '⏳ Revising the message...', None, msg_out, queue=False).then(on_revise, [message, revise, msg_model], [msg_out, revise] + ALL, show_progress_on=msg_out)
 
         photo.upload(on_photo, photo, photo_note)
@@ -1632,6 +1649,7 @@ def build():
         ai_rev_btn.click(lambda: '⏳ Revising the video prompt...', None, ai_out, queue=False).then(on_ai_revise, [ai_prompt, ai_req, ai_secs, ai_model], [ai_out, ai_req] + ALL, show_progress_on=ai_out)
         ai_save_btn.click(on_ai_save, [ai_prompt, ai_narr, ai_vstyle, ai_tool, ai_notes], [narr_out] + ALL, show_progress_on=narr_out)
         ai_save2_btn.click(on_ai_save, [ai_prompt, ai_narr, ai_vstyle, ai_tool, ai_notes], [ai_vid_out] + ALL, show_progress_on=ai_vid_out)
+        ai_notes.blur(on_notes, ai_notes, notes_out)
         gem_btn.click(lambda: '⏳ **Gemini is making your clip: this takes about 30-90 seconds.** The clip appears below when it is ready.', None, ai_vid_out, queue=False).then(on_gemini, [ai_prompt, ai_narr, ai_vstyle, ai_frame, ai_secs], [ai_vid_out] + ALL, show_progress_on=ai_vid_out)
         gem_change_btn.click(lambda: '⏳ **Gemini is changing your clip: about 30-90 seconds.** The new clip appears below when it is ready.', None, ai_vid_out, queue=False).then(on_gemini_change, gem_change, [ai_vid_out, gem_change] + ALL, show_progress_on=ai_vid_out)
         narr_btn.click(lambda: '⏳ Writing the narration...', None, narr_out, queue=False).then(on_write_narration, [ai_prompt, ai_secs, ai_model], [narr_out] + ALL, show_progress_on=narr_out)
@@ -1639,7 +1657,7 @@ def build():
                              show_progress_on=ai_vid_out)
 
         save_ev_btn.click(on_save_eval, [ev, comparison], [save_ev_out, prog])
-        res_btn.click(lambda: '⏳ Creating your results file and download...', None, res_out, queue=False).then(on_results, [ev, comparison], [res_out, res_file, zip_file, prog])
+        res_btn.click(lambda: '⏳ Creating your results file and download...', None, res_out, queue=False).then(on_results, [ev, comparison, message, ai_notes], [res_out, res_file, zip_file, prog])
 
         # Each action refreshes every box of the campaign; show_progress_on keeps the progress bar on its status line.
         # A page shows the values from when the app started; refresh from the saved project whenever it is (re)opened.

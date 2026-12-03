@@ -2004,7 +2004,9 @@ def on_clear_records():
 
 
 # ── tab 7: results ──
-def on_report():
+def on_report(label=None, df=None):
+    if label and df is not None:              # keep verdicts and notes typed in tab 5 even if "Save my verdicts" was not clicked
+        on_save_verdicts(label, df)
     e = lambda s: html.escape(str(s))
 
     def md(s):
@@ -2319,6 +2321,7 @@ def build():
         run_btn.click(on_run_tests, [tests_grid, run_model], [tests_out, summary, run_md, run_dd], show_progress_on=tests_out)
         run_dd.change(on_pick_run, run_dd, [summary, run_md], show_progress_on=summary)
         verdict_btn.click(on_save_verdicts, [run_dd, summary], verdict_out)
+        summary.input(on_save_verdicts, [run_dd, summary], verdict_out)   # save each verdict or note as it is typed
         hint_btn.click(on_hints, [run_dd, summary], hint_md)
         fix_btn.click(on_suggest_fixes, [run_dd, summary], [fix_md, fix_pick, fix_apply], show_progress_on=fix_md)
         fix_apply.click(on_apply_fixes, fix_pick, [fix_out] + ALL_OUT, show_progress_on=fix_out)
@@ -2327,7 +2330,7 @@ def build():
         send.click(on_chat, [msg, chatbot, conversation, chat_model], [msg, chatbot, conversation, tools_box], show_progress_on=chatbot)
         new_chat.click(on_new_chat, None, [msg, chatbot, conversation, tools_box], show_progress_on=chatbot)
 
-        rep_btn.click(on_report, None, [rep_note, rep_file], show_progress_on=rep_note)
+        rep_btn.click(on_report, [run_dd, summary], [rep_note, rep_file], show_progress_on=rep_note)
         # A page shows the values from when the app started; refresh everything from the saved bot whenever the page
         # is opened or reloaded, so an old screen never overwrites newer work.
         # Many actions refresh every box of the bot; show_progress_on keeps the progress bar on the action's status line.
