@@ -13,3 +13,6 @@ my_campaign.json
 my_campaign_files/
 my_campaign_results.html
 my_campaign_ratings.json
+__pycache__/
+anaconda_projects/
+.virtual_documents/

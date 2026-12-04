@@ -1,0 +1,70 @@
+# Conda environment for AI500 (Modules 2-10).
+#
+# Create it:
+#   conda env create -f environment.yml
+#   conda activate AI500Env
+#
+# Then download the data files some notebooks need:
+#   python -m spacy download en_core_web_sm
+#   python -c "import nltk; nltk.download('punkt'); nltk.download('punkt_tab')"
+#
+# Register the Jupyter kernel. PYTHONNOUSERSITE=1 makes the kernel ignore packages in ~/.local,
+# which can otherwise override this environment's own packages (an old ~/.local scipy broke Module 8):
+#   python -m ipykernel install --user --name ai500env --display-name "AI500Env" --env PYTHONNOUSERSITE 1
+#
+# PyTorch: the course HPC's NVIDIA driver (530) supports CUDA up to 12.1, so this file installs a CUDA 11.8
+# build of PyTorch. Current default builds need a newer driver and would not see the GPU. On a computer with
+# a recent driver, you can drop the "+cu118" pins and the extra index line.
+
+name: AI500Env
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - ipykernel
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu118
+      - torch==2.7.1+cu118          # Modules 3, 4, 7 (02B Option C), 8 (02)
+      - torchvision==0.22.1+cu118   # Module 3
+
+      # used in most modules
+      - openai
+      - python-dotenv
+      - pydantic
+      - tiktoken
+      - pandas
+      - numpy
+      - matplotlib
+      - seaborn                     # Module 2
+      - scikit-learn                # Modules 4, 7
+      - pillow
+      - requests
+      - tqdm
+      - ipywidgets
+
+      # Hugging Face models: Modules 4, 7 (02B Option C), 8 (02)
+      - transformers
+      - accelerate
+      - safetensors
+      - sentencepiece
+      - huggingface_hub
+      - diffusers                   # Module 8
+
+      # Module 7
+      - gradio                      # chat apps in Modules 7 and 9
+      - anthropic                   # 02C (optional)
+
+      # Module 9
+      - nltk
+      - spacy
+      - pypdf
+      - PyPDF2
+      - python-docx                 # Word files: Module 9 (04), group project apps
+      - panel                       # Module 9 (03) chat app
+
+      # Module 10
+      - openai-agents               # imported as "agents"
+
+      # Optional: 4-bit loading for 02B Option C on a small GPU
+      # - bitsandbytes
